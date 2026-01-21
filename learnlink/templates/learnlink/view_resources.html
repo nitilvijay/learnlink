@@ -1,0 +1,151 @@
+{% extends 'learnlink/base.html' %}
+
+{% block title %}View Resources - LearnLink{% endblock %}
+
+{% block content %}
+<h2>View Resources</h2>
+
+<!-- Main filter section: Cascading dropdowns (Semester -> Subject -> Topic) -->
+<div class="filter-section">
+    <h3>Filter Resources</h3>
+    <form method="GET" action="{% url 'view_resources' %}">
+        <!-- Semester Selection (Level 1 filter) -->
+        <div class="form-group">
+            <label for="semester">Semester:</label>
+            <select name="semester" id="semester" onchange="this.form.submit()">
+                <option value="">Select Semester</option>
+                {% for semester in semesters %}
+                <!-- |add:"0" converts string from GET params to integer for comparison -->
+                <option value="{{ semester.id }}" {% if selected_semester|add:"0" == semester.id %}selected{% endif %}>
+                    {{ semester.name }}
+                </option>
+                {% endfor %}
+            </select> 
+        </div>
+
+        <!-- Subject Selection (Level 2 filter - only shown after semester selected) -->
+        {% if subjects %}
+        <div class="form-group">
+            <label for="subject">Subject:</label>
+            <select name="subject" id="subject" onchange="this.form.submit()">
+                <option value="">Select Subject</option>
+                {% for subject in subjects %}
+                <option value="{{ subject.id }}" {% if selected_subject|add:"0" == subject.id %}selected{% endif %}>
+                    {{ subject.code }} - {{ subject.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+
+        <!-- Topic Selection (Level 3 filter - only shown after subject selected) -->
+        {% if topics %}
+        <div class="form-group">
+            <label for="topic">Topic:</label>
+            <select name="topic" id="topic" onchange="this.form.submit()">
+                <option value="">Select Topic</option>
+                {% for topic in topics %}
+                <option value="{{ topic.id }}" {% if selected_topic|add:"0" == topic.id %}selected{% endif %}>
+                    {{ topic.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Additional Filters Section (only visible when resources are loaded) -->
+{% if resources %}
+<div class="filter-section">
+    <h3>Additional Filters</h3>
+    <form method="GET" action="{% url 'view_resources' %}">
+        <!-- Hidden fields preserve main filter selections (semester, subject, topic) -->
+        <input type="hidden" name="semester" value="{{ selected_semester }}">
+        <input type="hidden" name="subject" value="{{ selected_subject }}">
+        <input type="hidden" name="topic" value="{{ selected_topic }}">
+
+        <!-- Resource Type Filter -->
+        <div class="form-group">
+            <label for="resource_type">Resource Type:</label>
+            <select name="resource_type" id="resource_type">
+                <option value="">All Types</option>
+                {% for value, label in resource_types %}
+                <option value="{{ value }}" {% if selected_resource_type == value %}selected{% endif %}>
+                    {{ label }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Search by Title -->
+        <div class="form-group">
+            <label for="search">Search:</label>
+            <input type="text" name="search" id="search" value="{{ search_query }}" placeholder="Search by title...">
+        </div>
+
+        <!-- Sort Order Selection -->
+        <div class="form-group">
+            <label for="sort_by">Sort By:</label>
+            <select name="sort_by" id="sort_by">
+                <option value="-upload_date" {% if sort_by == "-upload_date" %}selected{% endif %}>Latest First</option>
+                <option value="rating" {% if sort_by == "rating" %}selected{% endif %}>Highest Rating</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn">Apply Filters</button>
+    </form>
+</div>
+
+<!-- Resources Table: Display filtered results -->
+<h3>Resources ({{ resources|length }} found)</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Uploaded By</th>
+            <th>Rating</th>
+            <th>Upload Date</th>
+            <th>Important</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        <!-- Loop through each resource and display as table row -->
+        {% for resource in resources %}
+        <tr>
+            <td>{{ resource.title }}</td>
+            <td>{{ resource.get_resource_type_display }}</td>
+            <td>{{ resource.description|truncatewords:20 }}</td>
+            <td>{{ resource.uploaded_by|default:"Anonymous" }}</td>
+            <td>{{ resource.rating }} ({{ resource.rating_count }} ratings)</td>
+            <td>{{ resource.upload_date|date:"M d, Y" }}</td>
+            <td>{% if resource.is_important %}⭐ Yes{% else %}No{% endif %}</td>
+            <td>
+                <!-- Display view/download button if resource has file or video URL -->
+                {% if resource.get_resource_link %}
+                <a href="{{ resource.get_resource_link }}" target="_blank" class="btn">View/Download</a>
+                {% else %}
+                N/A
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% else %}
+<!-- Empty State: Show message when no resources found or filters incomplete -->
+<p style="margin-top: 20px;">
+    {% if selected_topic %}
+    No resources found for the selected filters.
+    {% else %}
+    Please select a semester, subject, and topic to view resources.
+    {% endif %}
+</p>
+{% endif %}
+
+{% endblock %}

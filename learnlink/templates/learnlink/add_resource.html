@@ -1,0 +1,153 @@
+{% extends 'learnlink/base.html' %}
+
+{% block title %}Add Resource - LearnLink{% endblock %}
+
+{% block content %}
+<h2>Add New Resource</h2>
+
+<form method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+    
+    <div class="form-group">
+        <label for="id_semester">Semester: *</label>
+        <select name="semester" id="id_semester" required>
+            <option value="">Select Semester</option>
+            {% for semester in semesters %}
+            <option value="{{ semester.id }}">{{ semester.name }}</option>
+            {% endfor %}
+        </select>
+        {% if form.semester.errors %}
+        <span style="color: red;">{{ form.semester.errors }}</span>
+        {% endif %}
+    </div>
+    
+    <div class="form-group">
+        <label for="id_subject">Subject: *</label>
+        <select name="subject" id="id_subject" required>
+            <option value="">Select Subject</option>
+        </select>
+        {% if form.subject.errors %}
+        <span style="color: red;">{{ form.subject.errors }}</span>
+        {% endif %}
+    </div>
+    
+    <div class="form-group">
+        <label for="id_topic">Topic: *</label>
+        <select name="topic" id="id_topic" required>
+            <option value="">Select Topic</option>
+        </select>
+        {% if form.topic.errors %}
+        <span style="color: red;">{{ form.topic.errors }}</span>
+        {% endif %}
+    </div>
+    
+    <div class="form-group">
+        <label for="id_title">Resource Title: *</label>
+        {{ form.title }}
+        {% if form.title.errors %}
+        <span style="color: red;">{{ form.title.errors }}</span>
+        {% endif %}
+    </div>
+    
+    <div class="form-group">
+        <label for="id_description">Description:</label>
+        {{ form.description }}
+        {% if form.description.errors %}
+        <span style="color: red;">{{ form.description.errors }}</span>
+        {% endif %}
+    </div>
+    
+    <div class="form-group">
+        <label for="id_resource_type">Resource Type: *</label>
+        {{ form.resource_type }}
+        {% if form.resource_type.errors %}
+        <span style="color: red;">{{ form.resource_type.errors }}</span>
+        {% endif %}
+    </div>
+    
+    <div class="form-group">
+        <label for="id_file">Upload File:</label>
+        {{ form.file }}
+        <small>Upload notes, slides, question papers, etc. (PDF, DOCX, PPTX, etc.)</small>
+        {% if form.file.errors %}
+        <span style="color: red;">{{ form.file.errors }}</span>
+        {% endif %}
+    </div>
+    
+    <div class="form-group">
+        <label for="id_video_url">Or Enter Video URL:</label>
+        {{ form.video_url }}
+        <small>Enter YouTube or other video URL</small>
+        {% if form.video_url.errors %}
+        <span style="color: red;">{{ form.video_url.errors }}</span>
+        {% endif %}
+    </div>
+    
+    <div class="form-group">
+        <label>
+            {{ form.is_important }}
+            Mark as Important
+        </label>
+        {% if form.is_important.errors %}
+        <span style="color: red;">{{ form.is_important.errors }}</span>
+        {% endif %}
+    </div>
+    
+    {% if form.non_field_errors %}
+    <div style="color: red; margin-bottom: 15px;">
+        {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+    
+    <button type="submit" class="btn">Submit Resource</button>
+    <a href="{% url 'home' %}" class="btn" style="background: #6c757d;">Cancel</a>
+</form>
+
+<script>
+    // Dynamic dropdown loading
+    document.getElementById('id_semester').addEventListener('change', function() {
+        const semesterId = this.value;
+        const subjectSelect = document.getElementById('id_subject');
+        const topicSelect = document.getElementById('id_topic');
+        
+        // Clear subject and topic dropdowns
+        subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+        topicSelect.innerHTML = '<option value="">Select Topic</option>';
+        
+        if (semesterId) {
+            fetch(`/ajax/load-subjects/?semester_id=${semesterId}`)
+                .then(response => response.json())
+                .then(data => {
+                    data.forEach(subject => {
+                        const option = document.createElement('option');
+                        option.value = subject.id;
+                        option.textContent = `${subject.code} - ${subject.name}`;
+                        subjectSelect.appendChild(option);
+                    });
+                });
+        }
+    });
+    
+    document.getElementById('id_subject').addEventListener('change', function() {
+        const subjectId = this.value;
+        const topicSelect = document.getElementById('id_topic');
+        
+        // Clear topic dropdown
+        topicSelect.innerHTML = '<option value="">Select Topic</option>';
+        
+        if (subjectId) {
+            fetch(`/ajax/load-topics/?subject_id=${subjectId}`)
+                .then(response => response.json())
+                .then(data => {
+                    data.forEach(topic => {
+                        const option = document.createElement('option');
+                        option.value = topic.id;
+                        option.textContent = topic.name;
+                        topicSelect.appendChild(option);
+                    });
+                });
+        }
+    });
+</script>
+
+{% endblock %}

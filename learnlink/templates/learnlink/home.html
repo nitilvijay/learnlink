@@ -1,0 +1,20 @@
+{% extends 'learnlink/base.html' %}
+
+{% block title %}Home - LearnLink{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 50px 0;">
+    <h2>Welcome to LearnLink</h2>
+    <p style="margin: 20px 0;">Access and share academic resources easily</p>
+    
+    <div style="margin-top: 40px;">
+        <a href="{% url 'view_resources' %}" class="btn" style="font-size: 18px; padding: 15px 30px;">
+            📘 View Resources
+        </a>
+        
+        <a href="{% url 'add_resource' %}" class="btn" style="font-size: 18px; padding: 15px 30px;">
+            ➕ Add Resource
+        </a>
+    </div>
+</div>
+{% endblock %}
